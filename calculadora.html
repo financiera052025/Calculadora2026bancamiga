@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Arbitraje & Ganancias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800">
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <header class="mb-8 text-center md:text-left border-b border-gray-200 pb-4">
+            <h1 class="text-3xl font-bold text-emerald-700">Calculadora de Margen Financiero</h1>
+            <p class="text-gray-500 text-sm mt-1">Análisis dinámico de rendimiento P2P y tasas oficiales</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
+                <h2 class="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Variables de Entrada</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Monto Inicial (USDT)</label>
+                        <input type="number" id="montoUsdt" value="700" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-right font-medium text-lg">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Tasa BCV Oficial (Bs/$)</label>
+                        <input type="number" id="tasaBcv" value="611" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-right font-medium text-lg">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Tasa P2P Base (Bs/USDT)</label>
+                        <input type="number" id="tasaP2p" value="675" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-right font-medium text-lg">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Factor de Costo / Comisión</label>
+                        <div class="relative">
+                            <input type="number" id="factor" value="91" step="0.1" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-right font-medium text-lg pr-8">
+                            <span class="absolute right-3 top-2.5 text-gray-400 font-medium">%</span>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-1">Por defecto 91% (representa el factor 0.91 de tu archivo).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-semibold text-gray-700 mb-4 border-b pb-2">Resultado Operacional (Tasa Base)</h2>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-gray-50 p-3 rounded-xl">
+                            <span class="block text-[11px] font-medium text-gray-400 uppercase">Monto Final en Bs</span>
+                            <span id="resMontoBs" class="text-xl font-bold text-gray-800">-</span>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-xl">
+                            <span class="block text-[11px] font-medium text-gray-400 uppercase">Equivalente BCV $</span>
+                            <span id="resBcvUsd" class="text-xl font-bold text-gray-800">-</span>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-xl col-span-2 md:col-span-1">
+                            <span class="block text-[11px] font-medium text-gray-400 uppercase">Retorno Neto (Binance)</span>
+                            <span id="resComision" class="text-xl font-bold text-gray-800">-</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
+                        <div id="cardMargen" class="p-4 rounded-xl flex flex-col justify-center">
+                            <span class="block text-xs font-semibold uppercase opacity-70">Margen de Ganancia</span>
+                            <span id="resMargen" class="text-2xl font-bold">-</span>
+                        </div>
+                        <div id="cardPorcentaje" class="p-4 rounded-xl flex flex-col justify-center">
+                            <span class="block text-xs font-semibold uppercase opacity-70">Porcentaje de Rendimiento</span>
+                            <span id="resPorcentaje" class="text-2xl font-bold">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-4 bg-gray-50 border-b">
+                        <h3 class="font-semibold text-gray-700 text-sm">Matriz de Proyección Dinámica (Simulación de Tasas)</h3>
+                        <p class="text-xs text-gray-400">Escenarios automáticos basados en el rango de precios P2P</p>
+                    </div>
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100 text-[11px] font-semibold text-gray-500 uppercase sticky top-0 border-b">
+                                    <th class="px-4 py-2 text-center">P2P</th>
+                                    <th class="px-4 py-2 text-right">Monto Final Bs</th>
+                                    <th class="px-4 py-2 text-right">BCV $</th>
+                                    <th class="px-4 py-2 text-right">Retorno Neto</th>
+                                    <th class="px-4 py-2 text-right">Margen ($)</th>
+                                    <th class="px-4 py-2 text-center">Rendimiento (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaProyeccion" class="text-xs divide-y divide-gray-100">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputs = ['montoUsdt', 'tasaBcv', 'tasaP2p', 'factor'];
+        
+        inputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', calcular);
+        });
+
+        function calcular() {
+            // Obtener valores de los inputs
+            const montoUsdt = parseFloat(document.getElementById('montoUsdt').value) || 0;
+            const tasaBcv = parseFloat(document.getElementById('tasaBcv').value) || 0;
+            const tasaP2pBase = parseFloat(document.getElementById('tasaP2p').value) || 0;
+            const factorPct = parseFloat(document.getElementById('factor').value) || 0;
+            const factor = factorPct / 100;
+
+            // --- CÁLCULO PRINCIPAL (TASA BASE) ---
+            const montoBs = montoUsdt * tasaP2pBase;
+            const bcvUsd = tasaBcv > 0 ? (montoBs / tasaBcv) : 0;
+            const comisionBinance = bcvUsd * factor;
+            const margenGanancia = comisionBinance - montoUsdt;
+            const porcGanancia = montoUsdt > 0 ? (margenGanancia / montoUsdt) * 100 : 0;
+
+            // Formateadores numéricos
+            const fBs = new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const fUsd = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+            // Renderizar valores individuales
+            document.getElementById('resMontoBs').innerText = fBs.format(montoBs) + " Bs";
+            document.getElementById('resBcvUsd').innerText = fUsd.format(bcvUsd) + " $";
+            document.getElementById('resComision').innerText = fUsd.format(comisionBinance) + " $";
+            document.getElementById('resMargen').innerText = (margenGanancia >= 0 ? "+" : "") + fUsd.format(margenGanancia) + " $";
+            document.getElementById('resPorcentaje').innerText = (porcGanancia >= 0 ? "+" : "") + porcGanancia.toFixed(2) + "%";
+
+            // Clases de color condicional para los resultados principales
+            const cMargen = document.getElementById('cardMargen');
+            const cPorcentaje = document.getElementById('cardPorcentaje');
+            if (margenGanancia >= 0) {
+                cMargen.className = "p-4 rounded-xl flex flex-col justify-center bg-emerald-50 text-emerald-700";
+                cPorcentaje.className = "p-4 rounded-xl flex flex-col justify-center bg-emerald-600 text-white";
+            } else {
+                cMargen.className = "p-4 rounded-xl flex flex-col justify-center bg-rose-50 text-rose-700";
+                cPorcentaje.className = "p-4 rounded-xl flex flex-col justify-center bg-rose-600 text-white";
+            }
+
+            // --- GENERAR TABLA DE PROYECCIÓN AUTOMÁTICA ---
+            const tbody = document.getElementById('tablaProyeccion');
+            tbody.innerHTML = ""; // Limpiar tabla anterior
+
+            // Generar un rango de tasas alrededor de la tasa P2P base introducida (ej. -10 y +40 pasos)
+            const tasaInicio = Math.max(1, Math.floor(tasaP2pBase - 10));
+            const tasaFin = tasaInicio + 50;
+
+            for (let p2p = tasaInicio; p2p <= tasaFin; p2p++) {
+                const rMontoBs = montoUsdt * p2p;
+                const rBcvUsd = tasaBcv > 0 ? (rMontoBs / tasaBcv) : 0;
+                const rComision = rBcvUsd * factor;
+                const rMargen = rComision - montoUsdt;
+                const rPorc = montoUsdt > 0 ? (rMargen / montoUsdt) * 100 : 0;
+
+                const tr = document.createElement('tr');
+                // Resaltar la fila que coincida con la tasa base seleccionada
+                if (p2p === Math.floor(tasaP2pBase)) {
+                    tr.className = "bg-amber-50 font-semibold border-y-2 border-amber-200 text-gray-900";
+                } else {
+                    tr.className = "hover:bg-gray-50 transition-colors";
+                }
+
+                // Color del texto de ganancia/pérdida
+                const colorTexto = rMargen >= 0 ? "text-emerald-600 font-medium" : "text-rose-600";
+
+                tr.innerHTML = `
+                    <td class="px-4 py-2 text-center font-bold text-gray-700">${p2p}</td>
+                    <td class="px-4 py-2 text-right text-gray-600">${fBs.format(rMontoBs)}</td>
+                    <td class="px-4 py-2 text-right text-gray-600">${rBcvUsd.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right text-gray-600">${rComision.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right ${colorTexto}">${(rMargen >= 0 ? "+" : "")}${rMargen.toFixed(2)}</td>
+                    <td class="px-4 py-2 text-center ${colorTexto}">${(rPorc >= 0 ? "+" : "")}${rPorc.toFixed(2)}%</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // Ejecutar cálculo inicial al cargar la página
+        calcular();
+    </script>
+</body>
+</html>
